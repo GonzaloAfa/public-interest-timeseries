@@ -1,0 +1,31 @@
+name: collect
+
+# Colecta incremental. Cada corrida avanza unos pocos lotes y termina;
+# el cron acumula la cobertura con el tiempo. Repo público => minutos ilimitados.
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # cada 30 min
+  workflow_dispatch: {}        # ejecución manual desde la pestaña Actions
+
+concurrency:
+  group: collect
+  cancel-in-progress: false     # no pisar una corrida en curso
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python collect.py
+        env:
+          NEON_URL: ${{ secrets.NEON_URL }}
+          GEO: GLOBAL
+          BATCHES_PER_RUN: "6"
+          SLEEP_SECONDS: "25"
+          # Opcional para IP residencial (si Google bloquea la IP del runner):
+          # HTTPS_PROXY: ${{ secrets.HTTPS_PROXY }}
